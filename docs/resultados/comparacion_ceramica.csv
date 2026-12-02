@@ -1,0 +1,5 @@
+modelo,test,mAP50,mAP50_95,AP50_grieta_ceramica,AP50_despegue_ceramica,AP50_perdida_ceramica
+actual (fondos),test original,0.661,0.371,0.352,0.926,0.787
+actual (fondos),test cerámica,0.164,0.045,0.0,,0.328
+nuevo (cerámica),test original,0.623,0.369,0.428,0.933,0.596
+nuevo (cerámica),test cerámica,0.123,0.037,0.001,,0.245

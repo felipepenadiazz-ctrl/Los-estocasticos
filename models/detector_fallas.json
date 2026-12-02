@@ -1,0 +1,43 @@
+{
+  "experimento": "fusion_preentrenado_con_fondos_y_ceramica",
+  "clases": [
+    "grieta",
+    "delaminacion",
+    "armadura_expuesta",
+    "mancha_oxido",
+    "desconchado",
+    "grieta_ceramica",
+    "despegue_ceramica",
+    "perdida_ceramica",
+    "moho",
+    "pintura_descascarada",
+    "filtracion_humedad"
+  ],
+  "imgsz": 640,
+  "epocas": 70,
+  "conf_recomendada": 0.15,
+  "entrenado_con": "train + validación (80 %) de Wall Defects + Building defect on walls, 200 fotos sanas de avisos como fondo y 26 fotos de cerámica de internet etiquetadas a mano",
+  "mAP50_test": {
+    "test_completo": 0.623
+  },
+  "test_ceramica_9_fotos": {
+    "mAP50": 0.123
+  },
+  "validacion_externa_umbral_0_15": {
+    "fotos_con_falla_detecta_alguna": 0.64,
+    "fotos_con_falla_clase_correcta": 0.26,
+    "fotos_sanas_con_falla_inventada": 0.08
+  },
+  "historial": {
+    "fusion_preentrenado": {
+      "mAP50_test": 0.652,
+      "fotos_sanas_con_falla_inventada_0_25": 0.73
+    },
+    "fusion_preentrenado_con_fondos": {
+      "mAP50_test": 0.661,
+      "detecta_alguna_0_15": 0.51,
+      "fotos_sanas_con_falla_inventada_0_15": 0.07
+    }
+  },
+  "detalle": "docs/resultados/3_reentrenamiento_con_ceramica.md"
+}

@@ -24,8 +24,8 @@ Una aplicación donde la persona ingresa las características de un departamento
 | 1. Extracción de datos (scraping) — Región del Biobío | En curso |
 | 2. Limpieza y análisis exploratorio | Pendiente |
 | 3. Modelo de predicción de precios | Pendiente |
-| 4. Modelo de detección de fallas | Pendiente |
-| 5. Prototipo de la aplicación (MVP) | Pendiente |
+| 4. Modelo de detección de fallas | Listo: `src/detector_fallas.py` ([guía](docs/detector_fallas.md)); validado con fotos reales y reentrenado dos veces ([resultados](docs/resultados/)) |
+| 5. Prototipo de la aplicación (MVP) | Listo: `app/` (fallas, costo de reparación MINVU, medidas en metros y precio justo) |
 | 6. Ampliar los datos al resto de Chile | Pendiente |
 
 ## Datos
@@ -65,18 +65,49 @@ Una aplicación donde la persona ingresa las características de un departamento
 ## Estructura del repositorio
 
 ```
+├── app/                          # aplicación web (Flask)
+│   ├── servidor.py               # API: detección, medidas, costos y precio justo
+│   ├── static/index.html         # página
+│   ├── costos_reparacion.json    # partidas MINVU DS27 Biobío 2026 por falla y severidad
+│   └── README.md
 ├── data/
-│   ├── raw/              # datos extraídos, sin modificar
-│   └── README.md         # diccionario de datos
+│   ├── raw/                      # datos extraídos, sin modificar
+│   └── README.md                 # diccionario de datos
 ├── docs/
-│   └── scraper.md        # guía del scraper
+│   ├── scraper.md                # guía del scraper
+│   ├── detector_fallas.md        # cómo usar el detector de fallas
+│   ├── fundamentacion_recortes.md  # análisis por recortes (SAHI) y bibliografía
+│   └── resultados/               # validación externa, reentrenamientos y auditorías de fotos
+├── models/
+│   ├── detector_fallas.pt        # pesos del modelo YOLO11s vigente (19 MB)
+│   └── detector_fallas.json      # clases, métricas e historial de versiones
 ├── notebooks/
 │   └── 01_scraping_biobio.ipynb
 ├── src/
-│   └── scraper_portalinmobiliario.py
+│   ├── scraper_portalinmobiliario.py
+│   ├── detector_fallas.py        # detectar daños en una foto (para usar desde otro código)
+│   └── deteccion/                # entrenamiento y validación del detector
+│       ├── rutas.py              # dónde están los datos locales y el dataset YOLO
+│       ├── scraper_fotos.py      # fotos de avisos para validar (no se versionan)
+│       ├── evaluar_validacion_externa.py  # mide el modelo con fotos reales, por imagen
+│       ├── entrenar_con_fondos.py         # reentrena con fotos sanas como fondo
+│       ├── etiquetar.py          # herramienta para dibujar cajas (formato YOLO)
+│       ├── entrenar_con_ceramica.py       # reentrena con cerámica etiquetada y la compara
+│       └── ver_detecciones.py    # galerías con las cajas reales y las del modelo
 ├── requirements.txt
 └── README.md
 ```
+
+## Cómo correr la aplicación
+
+```powershell
+pip install -r requirements.txt
+python app/servidor.py
+```
+
+y abrir <http://127.0.0.1:5000>. Para usar la GPU: `$env:DISPOSITIVO = "0"` antes. Detalle en [`app/README.md`](app/README.md).
+
+Las fotos (avisos, internet y cerámica) y el dataset YOLO no están en el repositorio: los scripts de `src/deteccion/` los buscan en una carpeta de trabajo local (ver `src/deteccion/rutas.py`).
 
 ## Cómo ejecutar
 
