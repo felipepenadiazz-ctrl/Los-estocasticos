@@ -1,0 +1,13 @@
+﻿,v1,v2
+grupos de inmueble,1867,1542
+avisos en prueba,445,445
+grupos en prueba,374,309
+MAE validación cruzada (UF),507.4,539.4
+MAE prueba (UF),548.4,513.1
+MAE prueba por inmueble (UF),590.7,546.7
+RMSE prueba (UF),1198.2,790.8
+R² prueba,0.856,0.935
+error relativo mediano (%),8.8,9.5
+mejora vs mediana (%),69.8,72.7
+fuga residual (avisos),37,5
+MAE entrenamiento / validación (XGBoost),118 / 507,157 / 539

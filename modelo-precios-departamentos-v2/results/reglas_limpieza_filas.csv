@@ -1,0 +1,6 @@
+﻿regla,descripcion,avisos_marcados,tipo
+F01_fuera_de_alcance_comuna,La comuna de la ficha no pertenece al Gran Concepción estudiado (Los Ángeles).,0,fila
+F02_objetivo_incoherente,precio_uf no coincide con precio (UF) ni con precio/uf_usada (CLP) dentro del redondeo del scraper.,0,fila
+F03_no_es_departamento_individual,"El aviso ofrece un edificio, varias unidades, casas o un inmueble comercial: su precio no responde a la pregunta.",9,fila
+F04_precio_de_remate,"El monto publicado es el mínimo de un remate, no un precio de oferta comparable.",1,fila
+F05_sin_superficie_valida,Sin superficie útil ni total válida tras las reglas por campo; la ficha exige una superficie para estimar.,23,fila
