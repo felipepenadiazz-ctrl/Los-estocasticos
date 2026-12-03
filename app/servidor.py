@@ -331,7 +331,11 @@ COMUNAS = AVISOS["comuna"].dropna().value_counts().index.tolist()
 # mismas reglas de limpieza y calcula la distancia al centro. Carpeta en la rama: modelo-precios-departamentos/;
 # en la carpeta de trabajo: modelo_precios/. El .joblib original viene dañado, por eso se prefiere el
 # reconstruido (modelo_precios/reconstruir_modelo.py), que reproduce sus métricas de prueba.
-CARPETAS_PRECIOS = [RAIZ / "modelo-precios-departamentos", RAIZ / "modelo_precios"]
+# v2 (rama feat/modelo-precios-v2; en el repositorio modelo-precios-departamentos-v2/, en la carpeta de trabajo
+# modelo_precios_v2/): sus .joblib también vienen dañados; reparar_modelo.py los repara sin reentrenar.
+# Se prefiere el de producción (entrenado con todos los avisos limpios).
+CARPETAS_PRECIOS = [RAIZ / "modelo-precios-departamentos-v2", RAIZ / "modelo_precios_v2",
+                    RAIZ / "modelo-precios-departamentos", RAIZ / "modelo_precios"]
 _equipo = {"cargado": False, "pdp": None, "modelo": None, "error": None}
 _candado_equipo = threading.Lock()  # Flask atiende en paralelo: que nadie lea el modelo a medio cargar
 
@@ -349,7 +353,8 @@ def _cargar_modelo_equipo():
     el original de la rama (commit 934bf99) trae el XGBoost corrupto y no carga."""
     import importlib.util
     errores = []
-    for nombre in ("modelo_precio_uf_reconstruido.joblib", "modelo_precio_uf.joblib"):
+    for nombre in ("modelo_precio_uf_produccion_reparado.joblib", "modelo_precio_uf_reconstruido.joblib",
+                   "modelo_precio_uf.joblib"):
         for carpeta in CARPETAS_PRECIOS:
             ruta, modulo = carpeta / "models" / nombre, carpeta / "src" / "precio_departamentos.py"
             if not (ruta.exists() and modulo.exists()):
@@ -403,14 +408,18 @@ def estimar_precio_equipo(datos):
         return None, str(e)
     valor = float(r["precio_estimado_uf"])
     p50 = meta["error_relativo_p50"]
+    rango = [valor * (1 - p50), valor * (1 + p50)]
+    if "rango_log" in meta:  # v2: rango del 80 % calibrado en la prueba
+        rango = [float(r["rango_80_inferior_uf"]), float(r["rango_80_superior_uf"])]
     notas += list(r["advertencias"])
     m = meta["metricas_prueba"]
     r2 = f"{m['R2']:.2f}".replace(".", ",")
     metodo = (f"XGBoost del equipo (R² {r2} y error mediano de {m['error_relativo_mediano_%']:.0f} % en su prueba); "
-              f"el rango es ±{100 * p50:.0f} %, el error típico del modelo")
+              + (f"el rango cubre el 80 % de los precios en su prueba" if "rango_log" in meta
+                 else f"el rango es ±{100 * p50:.0f} %, el error típico del modelo"))
     if notas:
         metodo += ". " + "; ".join(n[0].upper() + n[1:] for n in notas)
-    return {"estimado_uf": valor, "rango_uf": [valor * (1 - p50), valor * (1 + p50)], "metodo": metodo,
+    return {"estimado_uf": valor, "rango_uf": rango, "metodo": metodo,
             "provisional": False}, None
 
 
@@ -585,7 +594,25 @@ def analizar():
     })
 
 
+def ip_en_la_red():
+    """IP del PC en la red Wi-Fi (la que abre el celular). No envía nada: solo elige la interfaz de salida."""
+    import socket
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        return s.getsockname()[0]
+    except OSError:
+        return None
+    finally:
+        s.close()
+
+
 if __name__ == "__main__":
     puerto = int(os.environ.get("PUERTO", 5000))
+    # CELULAR=1 abre la app a la red local para probarla desde un celular conectado al mismo Wi-Fi.
+    # Por defecto solo responde en este PC.
+    en_red = os.environ.get("CELULAR") == "1"
     print(f"Abrir http://127.0.0.1:{puerto}")
-    app.run(host="127.0.0.1", port=puerto, debug=False)
+    if en_red and (ip := ip_en_la_red()):
+        print(f"Desde el celular (mismo Wi-Fi): http://{ip}:{puerto}")
+    app.run(host="0.0.0.0" if en_red else "127.0.0.1", port=puerto, debug=False, threaded=True)

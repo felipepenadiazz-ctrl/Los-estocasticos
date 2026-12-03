@@ -23,7 +23,7 @@ Una aplicación donde la persona ingresa las características de un departamento
 |---|---|
 | 1. Extracción de datos (scraping) — Región del Biobío | Listo: 2.386 fichas (`data/raw/`) |
 | 2. Limpieza y análisis exploratorio | Listo: reglas por campo y fila ([auditoría](docs/auditoria_datos.md)) |
-| 3. Modelo de predicción de precios | Listo: XGBoost, Gran Concepción ([`modelo-precios-departamentos/`](modelo-precios-departamentos/README.md)) |
+| 3. Modelo de predicción de precios | Listo: XGBoost, Gran Concepción. v2 en [`modelo-precios-departamentos-v2/`](modelo-precios-departamentos-v2/README.md) (la que usa la app); v1 en [`modelo-precios-departamentos/`](modelo-precios-departamentos/README.md) |
 | 4. Modelo de detección de fallas | Listo: `src/detector_fallas.py` ([guía](docs/detector_fallas.md)); validado con fotos reales, reentrenado dos veces y con validación cruzada ([resultados](docs/resultados/)) |
 | 5. Prototipo de la aplicación (MVP) | Listo: `app/` (fallas, costo de reparación MINVU, medidas en metros y precio justo) |
 | 6. Ampliar los datos al resto de Chile | Pendiente |
@@ -102,8 +102,11 @@ Una aplicación donde la persona ingresa las características de un departamento
 │   ├── fundamentacion_recortes.md  # análisis por recortes (SAHI) y bibliografía
 │   └── resultados/               # validación externa, reentrenamientos, validación cruzada y matriz de confusión
 ├── modelo-precios-departamentos/   # modelo de precios (XGBoost): notebook, src, resultados
-│   ├── models/modelo_precio_uf_reconstruido.joblib  # el que usa la app
+│   ├── models/modelo_precio_uf_reconstruido.joblib  # respaldo de la app si falta la v2
 │   └── reconstruir_modelo.py     # rehace el .joblib (el original no carga)
+├── modelo-precios-departamentos-v2/  # modelo de precios v2: con rango del 80 % y modelo de producción
+│   ├── models/modelo_precio_uf_produccion_reparado.joblib  # el que usa la app
+│   └── reparar_modelo.py         # repara los .joblib (los originales no cargan)
 ├── models/
 │   ├── detector_fallas.pt        # pesos del modelo YOLO11s vigente (19 MB)
 │   └── detector_fallas.json      # clases, métricas e historial de versiones
@@ -134,7 +137,7 @@ pip install -r requirements.txt
 python app/servidor.py
 ```
 
-y abrir <http://127.0.0.1:5000>. Para usar la GPU: `$env:DISPOSITIVO = "0"` antes. Detalle en [`app/README.md`](app/README.md).
+y abrir <http://127.0.0.1:5000>. Para usar la GPU: `$env:DISPOSITIVO = "0"` antes; para abrirla desde un celular en el mismo Wi-Fi: `$env:CELULAR = "1"`. Detalle en [`app/README.md`](app/README.md).
 
 Las fotos (avisos, internet y cerámica) y el dataset YOLO no están en el repositorio: los scripts de `src/deteccion/` los buscan en una carpeta de trabajo local (ver `src/deteccion/rutas.py`).
 

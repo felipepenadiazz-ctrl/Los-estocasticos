@@ -416,8 +416,7 @@ function tablaRep(filas, total, conMedidas) {
   return `<table>
     <thead><tr><th>Falla</th><th class="num">Fotos</th>${conMedidas ? `<th class="num">Medida aprox.</th>` : ""}<th class="num">Costo</th></tr></thead>
     <tbody>${filas.map(s => `<tr>
-      <td><span class="punto" style="display:inline-block;background:${color(s.clase)}"></span> ${esc(s.etiqueta)}
-        ${s.aviso ? `<div class="aviso">${esc(s.aviso)}</div>` : ""}</td>
+      <td><span class="punto" style="display:inline-block;background:${color(s.clase)}"></span> ${esc(s.etiqueta)}</td>
       <td class="num">${s.fotos}</td>${conMedidas ? `<td class="num">${medida(s)}</td>` : ""}<td class="num">${nCLP.format(s.costo_clp)}</td></tr>`).join("")}</tbody>
     <tfoot><tr><td>Total</td><td></td>${conMedidas ? "<td></td>" : ""}<td class="num">${nCLP.format(total)}</td></tr></tfoot>
   </table>`;

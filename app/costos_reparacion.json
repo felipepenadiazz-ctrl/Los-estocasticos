@@ -34,7 +34,6 @@
     "grieta": {
       "etiqueta": "Grieta",
       "_reparacion": "Leve: sellar y pintar. Moderada: abrir y reparar la fisura. Grave (o escalonada): reparar la grieta de albañilería.",
-      "aviso": "Una grieta diagonal, escalonada o que se abre con el tiempo puede ser estructural: conviene que la revise un ingeniero.",
       "partidas": [
         {"codigo": "D 06 090008 80 00", "descripcion": "Aplicación sello elastomérico",                         "unidad": "m",  "uf": 0.0384, "cantidad": {"leve": 1, "moderada": 0,   "grave": 0}},
         {"codigo": "C 08 090004 80 00", "descripcion": "Reparación de fisuras",                                 "unidad": "m",  "uf": 1.3957, "cantidad": {"leve": 0, "moderada": 2.5, "grave": 0}},
@@ -56,7 +55,6 @@
     "armadura_expuesta": {
       "etiqueta": "Armadura expuesta",
       "_reparacion": "Losa o cielo de hormigón con trozos caídos y fierro a la vista: limpiar y pasivar la armadura y reponer el hormigón.",
-      "aviso": "Puede ser un problema estructural: conviene que lo revise un ingeniero.",
       "partidas": [
         {"codigo": "C 08 090009 80 00", "descripcion": "Reposición hormigón armado con compromiso de armadura", "unidad": "m2", "uf": 3.2920, "cantidad": {"leve": 0.5, "moderada": 1.5, "grave": 4}}
       ]

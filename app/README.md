@@ -17,12 +17,14 @@ python app/servidor.py
 
 y abrir <http://127.0.0.1:5000>. Para usar la GPU en vez de la CPU: `$env:DISPOSITIVO = "0"` antes de correrla.
 
+Para probarla desde un celular conectado al mismo Wi-Fi: `$env:CELULAR = "1"` antes de correrla. La consola muestra la dirección que hay que abrir en el celular (`http://<IP del PC>:5000`). Sin esa variable la app solo responde en el mismo PC.
+
 ## Qué modelos usa
 
 | Parte | Mientras no está listo | Cuando está listo |
 |---|---|---|
 | Detección | El `best.pt` más reciente de `resultados/runs/fusion_*` | `resultados/modelo_final_ceramica.pt`; si no existe, `modelo_final_fondo.pt` y luego `modelo_final.pt`. En el repositorio: `models/detector_fallas.pt` |
-| Precios | Mediana de UF/m² de la comuna (`departamentos_biobio.csv`) × superficie | `resultados/modelo_precios.joblib` |
+| Precios | Mediana de UF/m² de la comuna (`departamentos_biobio.csv`) × superficie | XGBoost del equipo: `modelo-precios-departamentos-v2/models/modelo_precio_uf_produccion_reparado.joblib` (rango del 80 % calibrado en la prueba); si no está, el v1 de `modelo-precios-departamentos/` |
 
 La app cambia sola al modelo definitivo apenas aparece el archivo; no hay que tocar el código. La página muestra arriba cuál está usando.
 
