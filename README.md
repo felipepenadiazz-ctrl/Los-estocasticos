@@ -21,10 +21,10 @@ Una aplicación donde la persona ingresa las características de un departamento
 
 | Etapa | Estado |
 |---|---|
-| 1. Extracción de datos (scraping) — Región del Biobío | En curso |
-| 2. Limpieza y análisis exploratorio | Pendiente |
-| 3. Modelo de predicción de precios | Pendiente |
-| 4. Modelo de detección de fallas | Listo: `src/detector_fallas.py` ([guía](docs/detector_fallas.md)); validado con fotos reales y reentrenado dos veces ([resultados](docs/resultados/)) |
+| 1. Extracción de datos (scraping) — Región del Biobío | Listo: 2.386 fichas (`data/raw/`) |
+| 2. Limpieza y análisis exploratorio | Listo: reglas por campo y fila ([auditoría](docs/auditoria_datos.md)) |
+| 3. Modelo de predicción de precios | Listo: XGBoost, Gran Concepción ([`modelo-precios-departamentos/`](modelo-precios-departamentos/README.md)) |
+| 4. Modelo de detección de fallas | Listo: `src/detector_fallas.py` ([guía](docs/detector_fallas.md)); validado con fotos reales, reentrenado dos veces y con validación cruzada ([resultados](docs/resultados/)) |
 | 5. Prototipo de la aplicación (MVP) | Listo: `app/` (fallas, costo de reparación MINVU, medidas en metros y precio justo) |
 | 6. Ampliar los datos al resto de Chile | Pendiente |
 
@@ -32,7 +32,7 @@ Una aplicación donde la persona ingresa las características de un departamento
 
 - **Fuente:** avisos de departamentos usados en venta publicados en [Portal Inmobiliario](https://www.portalinmobiliario.com).
 - **Alcance actual:** Región del Biobío, 9 comunas (Concepción, San Pedro de la Paz, Chiguayante, Los Ángeles, Talcahuano, Hualpén, Tomé, Penco y Coronel).
-- **Tamaño:** 2.185 avisos encontrados el 10-11-2026; la extracción de sus fichas sigue en curso.
+- **Tamaño:** 2.386 fichas de departamentos extraídas en noviembre de 2026; el modelo de precios usa las 2.203 del Gran Concepción.
 - **Variables:** precio (en UF), superficies, dormitorios, baños, piso, orientación, antigüedad, gastos comunes, servicios, equipamiento, seguridad, ambientes, dirección, comuna y coordenadas. El detalle está en [`data/README.md`](data/README.md).
 
 ## Extracción y transformación (ETL)
@@ -62,6 +62,29 @@ Una aplicación donde la persona ingresa las características de un departamento
 - Los datos corresponden a la fecha de extracción (`fecha_scraping`).
 - Los avisos destacados pueden ser de otra comuna; `comuna` dice la del aviso y `comuna_busqueda` la buscada.
 
+## Resultados principales
+
+**Modelo de precios** (XGBoost sobre log(precio), prueba con 445 avisos que el modelo no vio, separados por inmueble):
+
+| Métrica | XGBoost | Línea base (mediana) |
+|---|---:|---:|
+| R² | 0,856 | −0,08 |
+| MAE | 548 UF | 1.818 UF |
+| Error relativo mediano | 8,8 % | 32,1 % |
+| MAE en validación cruzada (5 pliegues) | 507 ± 42 UF | 1.855 ± 152 UF |
+
+**Detector de fallas** (YOLO11s, 11 clases, test de 316 fotos que el modelo no vio):
+
+| Modelo | Precisión | Recall | mAP50 | mAP50-95 |
+|---|---:|---:|---:|---:|
+| Base (notebook) | 0,656 | 0,632 | 0,652 | 0,380 |
+| + 200 fotos sanas de fondo | 0,659 | 0,639 | 0,661 | 0,371 |
+| + fondos + 26 fotos de cerámica (**el de la app**) | 0,557 | 0,688 | 0,623 | 0,369 |
+
+- Matriz de confusión del modelo de la app con su umbral (0,15): de 708 daños reales, el 75 % se detecta con la clase correcta, el 4 % con otra clase y el 22 % no se detecta ([detalle](docs/resultados/5_matriz_confusion.md)).
+- Validación cruzada de 5 pliegues: agregar fondos y cerámica **no cambia de forma significativa** el mAP50 en paredes (−0,017, EE 0,011) y la mejora en cerámica no es concluyente ([detalle](docs/resultados/4_validacion_cruzada_ceramica.md)).
+- Con fotos reales de avisos, a un umbral de 0,15, detecta algún daño en el 64 % de las fotos con daño, con 8 % de falsas alarmas en fotos sanas.
+
 ## Estructura del repositorio
 
 ```
@@ -77,12 +100,16 @@ Una aplicación donde la persona ingresa las características de un departamento
 │   ├── scraper.md                # guía del scraper
 │   ├── detector_fallas.md        # cómo usar el detector de fallas
 │   ├── fundamentacion_recortes.md  # análisis por recortes (SAHI) y bibliografía
-│   └── resultados/               # validación externa, reentrenamientos y auditorías de fotos
+│   └── resultados/               # validación externa, reentrenamientos, validación cruzada y matriz de confusión
+├── modelo-precios-departamentos/   # modelo de precios (XGBoost): notebook, src, resultados
+│   ├── models/modelo_precio_uf_reconstruido.joblib  # el que usa la app
+│   └── reconstruir_modelo.py     # rehace el .joblib (el original no carga)
 ├── models/
 │   ├── detector_fallas.pt        # pesos del modelo YOLO11s vigente (19 MB)
 │   └── detector_fallas.json      # clases, métricas e historial de versiones
 ├── notebooks/
-│   └── 01_scraping_biobio.ipynb
+│   ├── 01_scraping_biobio.ipynb
+│   └── 02_deteccion_defectos_yolo11.ipynb  # EDA, entrenamiento, validación cruzada y test del detector
 ├── src/
 │   ├── scraper_portalinmobiliario.py
 │   ├── detector_fallas.py        # detectar daños en una foto (para usar desde otro código)
@@ -93,6 +120,8 @@ Una aplicación donde la persona ingresa las características de un departamento
 │       ├── entrenar_con_fondos.py         # reentrena con fotos sanas como fondo
 │       ├── etiquetar.py          # herramienta para dibujar cajas (formato YOLO)
 │       ├── entrenar_con_ceramica.py       # reentrena con cerámica etiquetada y la compara
+│       ├── validacion_cruzada_ceramica.py # 5 pliegues: base vs. fondos + cerámica
+│       ├── matriz_confusion.py   # matriz de confusión del modelo de la app en el test
 │       └── ver_detecciones.py    # galerías con las cajas reales y las del modelo
 ├── requirements.txt
 └── README.md
