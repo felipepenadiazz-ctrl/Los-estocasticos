@@ -1,0 +1,113 @@
+{
+  "modelo": "XGBoost",
+  "configuracion": "xgboost_optuna",
+  "parametros": {
+    "max_depth": 8,
+    "learning_rate": 0.018874144125971933,
+    "n_estimators": 1300,
+    "min_child_weight": 2.1982759854460916,
+    "subsample": 0.6374041542688215,
+    "colsample_bytree": 0.962013907755521,
+    "reg_lambda": 6.031190549321426
+  },
+  "log_objetivo": true,
+  "grupos_predictores": [
+    "base"
+  ],
+  "predictores_numericos": [
+    "superficie_util_m2",
+    "superficie_total_m2",
+    "dormitorios",
+    "banos",
+    "estacionamientos",
+    "bodegas",
+    "latitud",
+    "longitud",
+    "distancia_centro_km"
+  ],
+  "predictores_categoricos": [
+    "comuna",
+    "tipo_departamento"
+  ],
+  "campos_obligatorios": {
+    "comuna": "Comuna de la ficha, una de COMUNAS_ESTUDIO.",
+    "latitud": "Latitud del mapa del aviso (grados decimales).",
+    "longitud": "Longitud del mapa del aviso (grados decimales).",
+    "dormitorios": "Número de dormitorios (0 = monoambiente).",
+    "banos": "Número de baños (al menos 1).",
+    "superficie_util_m2 o superficie_total_m2": "Al menos una superficie en m² (12 a 450)."
+  },
+  "campos_opcionales": [
+    "estacionamientos",
+    "bodegas",
+    "tipo_departamento"
+  ],
+  "mae_validacion_cruzada_uf": 507.4,
+  "mae_validacion_desv_uf": 42.4,
+  "metricas_prueba": {
+    "MAE_UF": 548.3919,
+    "MAE_por_inmueble_UF": 590.6552,
+    "RMSE_UF": 1198.2131,
+    "R2": 0.8558,
+    "error_relativo_mediano_%": 8.8406,
+    "avisos": 445.0,
+    "grupos": 374.0
+  },
+  "metricas_prueba_mediana": {
+    "MAE_UF": 1818.0553,
+    "MAE_por_inmueble_UF": 1865.7114,
+    "RMSE_UF": 3280.718,
+    "R2": -0.0814,
+    "error_relativo_mediano_%": 32.0641,
+    "avisos": 445.0,
+    "grupos": 374.0
+  },
+  "mejora_mae_vs_mediana_prueba": 0.6984,
+  "error_relativo_p50": 0.0921,
+  "error_relativo_p80": 0.1911,
+  "umbral_precio_alto_uf": 7990.0,
+  "avisos_por_comuna": {
+    "Concepción": 980,
+    "San Pedro De La Paz": 466,
+    "Chiguayante": 136,
+    "Talcahuano": 56,
+    "Hualpén": 42,
+    "Tomé": 33,
+    "Penco": 13,
+    "Coronel": 3
+  },
+  "avisos_desarrollo": 1729,
+  "grupos_desarrollo": 1493,
+  "avisos_prueba": 445,
+  "grupos_prueba": 374,
+  "uf_referencia": {
+    "valor_clp": 41412.34,
+    "fecha": "2026-11-26",
+    "fuente": "mindicador.cl (uf_usada del scraper)"
+  },
+  "datos_entrada": [
+    {
+      "archivo": "departamentos_biobio.csv",
+      "sha256": "b8e82b67aa49d76498cd411c24847de5354b138e54b8a1e50b5d3424d6a076f8",
+      "bytes": 1482594
+    },
+    {
+      "archivo": "departamentos_biobio_urls.csv",
+      "sha256": "72e7afcb32af160b6c995a419bd2b36ac383cd2e8582528441f464e45bda9211",
+      "bytes": 740502
+    }
+  ],
+  "semilla": 42,
+  "versiones": {
+    "numpy": "2.5.3",
+    "pandas": "3.0.5",
+    "sklearn": "1.9.1",
+    "xgboost": "3.4.1",
+    "shap": "0.54.1",
+    "optuna": "5.1.0",
+    "joblib": "1.6.0",
+    "python": "3.13.18"
+  },
+  "fecha_entrenamiento": "2026-11-28",
+  "objetivo": "precio de oferta publicado en UF (no precio de cierre)"
+}
