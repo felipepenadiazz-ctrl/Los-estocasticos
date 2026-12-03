@@ -166,7 +166,7 @@
         </fieldset>
 
         <details>
-          <summary>Más datos (opcional)</summary>
+          <summary>Más datos (opcional · la ubicación exacta mejora el precio estimado)</summary>
           <div class="campos">
             <label class="campo">Superficie terraza (m²)<input type="number" name="superficie_terraza_m2" min="0" step="any"></label>
             <label class="campo">Pisos del edificio<input type="number" name="pisos_edificio" min="1" max="60"></label>
@@ -369,7 +369,7 @@ function mostrar(res) {
   }
   $("tarjetas").innerHTML = t.join("");
   $("notaPrecio").className = "nota" + (p && p.provisional ? " prov" : "");
-  $("notaPrecio").textContent = p ? `Método: ${p.metodo}.` + (p.provisional ? " Se reemplaza solo cuando exista resultados/modelo_precios.joblib." : "") : "";
+  $("notaPrecio").textContent = p ? `Método: ${p.metodo}.` : "";
 
   // tabla
   if (!rep.por_clase.length) {

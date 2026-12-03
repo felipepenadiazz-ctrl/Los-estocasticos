@@ -19,6 +19,7 @@ import io
 import json
 import math
 import os
+import threading
 import unicodedata
 from pathlib import Path
 
@@ -39,7 +40,12 @@ def primero_que_exista(*rutas):
 
 # Funciona igual en la carpeta de trabajo (resultados/, CSV en la raíz) y en el repositorio
 # (models/, data/raw/).
-CSV_AVISOS = primero_que_exista(RAIZ / "departamentos_biobio.csv", RAIZ / "data" / "raw" / "departamentos_biobio.csv")
+_CANDIDATOS_CSV = [RAIZ / "data" / "raw" / "departamentos_biobio.csv",
+                   RAIZ / "modelo-precios-departamentos" / "data" / "raw" / "departamentos_biobio.csv",
+                   RAIZ / "modelo_precios" / "data" / "raw" / "departamentos_biobio.csv",
+                   RAIZ / "departamentos_biobio.csv"]
+# El más reciente de los que existan (la carpeta de trabajo tiene una copia antigua de 406 fichas)
+CSV_AVISOS = max((r for r in _CANDIDATOS_CSV if r.exists()), key=lambda r: r.stat().st_mtime, default=_CANDIDATOS_CSV[0])
 RUTA_MODELO_PRECIOS = primero_que_exista(RESULTADOS / "modelo_precios.joblib", MODELOS / "modelo_precios.joblib")
 
 DISPOSITIVO = os.environ.get("DISPOSITIVO", "cpu")  # "0" para usar la GPU
@@ -320,6 +326,94 @@ VALOR_UF = float(os.environ.get("UF", AVISOS["uf_usada"].median()))
 COMUNAS = AVISOS["comuna"].dropna().value_counts().index.tolist()
 
 
+# Modelo de precios del equipo (rama feat/modelo-precios): XGBoost sobre log(precio), Gran Concepción.
+# Se usa a través de su propio módulo (src/precio_departamentos.py), que valida la entrada, aplica las
+# mismas reglas de limpieza y calcula la distancia al centro. Carpeta en la rama: modelo-precios-departamentos/;
+# en la carpeta de trabajo: modelo_precios/. El .joblib original viene dañado, por eso se prefiere el
+# reconstruido (modelo_precios/reconstruir_modelo.py), que reproduce sus métricas de prueba.
+CARPETAS_PRECIOS = [RAIZ / "modelo-precios-departamentos", RAIZ / "modelo_precios"]
+_equipo = {"cargado": False, "pdp": None, "modelo": None, "error": None}
+_candado_equipo = threading.Lock()  # Flask atiende en paralelo: que nadie lea el modelo a medio cargar
+
+
+def modelo_precios_equipo():
+    with _candado_equipo:
+        if not _equipo["cargado"]:
+            _cargar_modelo_equipo()
+            _equipo["cargado"] = True
+    return _equipo if _equipo["modelo"] else None
+
+
+def _cargar_modelo_equipo():
+    """Primero cualquier .joblib reconstruido y después los originales, en ambas carpetas:
+    el original de la rama (commit 934bf99) trae el XGBoost corrupto y no carga."""
+    import importlib.util
+    errores = []
+    for nombre in ("modelo_precio_uf_reconstruido.joblib", "modelo_precio_uf.joblib"):
+        for carpeta in CARPETAS_PRECIOS:
+            ruta, modulo = carpeta / "models" / nombre, carpeta / "src" / "precio_departamentos.py"
+            if not (ruta.exists() and modulo.exists()):
+                continue
+            spec = importlib.util.spec_from_file_location("precio_departamentos", modulo)
+            pdp = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(pdp)
+            try:
+                _equipo.update(pdp=pdp, modelo=pdp.cargar_modelo(ruta), ruta=ruta)
+                print(f"Modelo de precios: {ruta.relative_to(RAIZ)}")
+                return _equipo
+            except Exception as e:
+                errores.append(f"{ruta.relative_to(RAIZ)}: {e}")
+    _equipo["error"] = " | ".join(errores) or "no se encontró el modelo de precios del equipo"
+    print("Modelo de precios del equipo no disponible:", _equipo["error"])
+    return None
+
+
+def coordenadas_de_comuna(comuna):
+    """Mediana de las coordenadas de los avisos de la comuna (cuando el usuario no las ingresa)."""
+    g = AVISOS[AVISOS["comuna"].map(_normalizar) == _normalizar(comuna)][["latitud", "longitud"]].dropna()
+    return (float(g["latitud"].median()), float(g["longitud"].median())) if len(g) else (None, None)
+
+
+def estimar_precio_equipo(datos):
+    """Usa el modelo del equipo si la comuna y los datos alcanzan; si no, devuelve (None, motivo)."""
+    eq = modelo_precios_equipo()
+    if eq is None:
+        return None, None
+    pdp, modelo = eq["pdp"], eq["modelo"]
+    meta = modelo["metadatos"]
+    comuna = datos.get("comuna") or ""
+    if _normalizar(comuna) not in {_normalizar(c) for c in pdp.COMUNAS_ESTUDIO}:
+        return None, f"solo cubre el Gran Concepción y {comuna} no está"
+    faltan = [c for c in ("dormitorios", "banos") if pd.isna(datos.get(c))]
+    if faltan:
+        return None, "le faltan " + " y ".join("baños" if c == "banos" else c for c in faltan)
+    entrada = {c: datos[c] for c in meta["predictores_numericos"] + meta["predictores_categoricos"]
+               if c in datos and not (isinstance(datos[c], float) and math.isnan(datos[c]))}
+    entrada["comuna"] = comuna
+    notas = []
+    if pd.isna(datos.get("latitud")) or pd.isna(datos.get("longitud")):
+        lat, lon = coordenadas_de_comuna(comuna)
+        if lat is None:
+            return None, "faltan las coordenadas"
+        entrada["latitud"], entrada["longitud"] = lat, lon
+        notas.append("ubicación aproximada: se usó el centro de la comuna (ingresa latitud y longitud para afinar)")
+    try:
+        r = pdp.estimar_precio_departamento(entrada, modelo=modelo).iloc[0]
+    except ValueError as e:
+        return None, str(e)
+    valor = float(r["precio_estimado_uf"])
+    p50 = meta["error_relativo_p50"]
+    notas += list(r["advertencias"])
+    m = meta["metricas_prueba"]
+    r2 = f"{m['R2']:.2f}".replace(".", ",")
+    metodo = (f"XGBoost del equipo (R² {r2} y error mediano de {m['error_relativo_mediano_%']:.0f} % en su prueba); "
+              f"el rango es ±{100 * p50:.0f} %, el error típico del modelo")
+    if notas:
+        metodo += ". " + "; ".join(n[0].upper() + n[1:] for n in notas)
+    return {"estimado_uf": valor, "rango_uf": [valor * (1 - p50), valor * (1 + p50)], "metodo": metodo,
+            "provisional": False}, None
+
+
 _precios = {"mtime": None, "obj": None}
 
 
@@ -344,6 +438,10 @@ def estimar_precio(datos):
     if sup is None or (isinstance(sup, float) and math.isnan(sup)):
         sup = datos.get("superficie_total_m2")
 
+    precio, motivo = estimar_precio_equipo(datos)
+    if precio:
+        return precio
+
     mp = modelo_precios()
     if mp is not None:
         fila = pd.DataFrame([{c: datos.get(c, np.nan) for c in mp["columnas"]}])
@@ -365,7 +463,8 @@ def estimar_precio(datos):
         base = f"mediana UF/m² de toda la muestra ({len(grupo)} avisos; {comuna} tiene muy pocos)"
     q25, q50, q75 = grupo["uf_m2"].quantile([0.25, 0.5, 0.75])
     return {"estimado_uf": q50 * sup, "rango_uf": [q25 * sup, q75 * sup],
-            "metodo": f"Provisional: {base} × {sup:g} m²", "provisional": True}
+            "metodo": f"Provisional: {base} × {sup:g} m²" + (f" (no se usó el modelo XGBoost: {motivo})" if motivo else ""),
+            "provisional": True}
 
 
 def leer_formulario(form):
@@ -394,10 +493,15 @@ def inicio():
 @app.get("/api/info")
 def info():
     ruta, info_det = elegir_modelo_deteccion()
+    eq = modelo_precios_equipo()
     mp = modelo_precios()
+    if eq:
+        precios = {"provisional": False, "nombre": "XGBoost del equipo (Gran Concepción)"}
+    else:
+        precios = {"provisional": mp is None, "nombre": mp["nombre"] if mp else None}
     return jsonify({
         "deteccion": info_det,
-        "precios": {"provisional": mp is None, "nombre": mp["nombre"] if mp else None},
+        "precios": precios,
         "comunas": COMUNAS,
         "valor_uf": VALOR_UF,
         "tolerancia": TOLERANCIA_PRECIO_JUSTO,
