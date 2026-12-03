@@ -1,0 +1,35 @@
+{
+ "precision": 0.5576243416641407,
+ "recall": 0.6885161746240311,
+ "mAP50": 0.571863940024378,
+ "mAP50_95": 0.3439569828335407,
+ "acierto_sobre_objetos_reales": 0.748587570621469,
+ "por_clase_acierto": {
+  "grieta": 0.733,
+  "delaminacion": 0.709,
+  "armadura_expuesta": 0.905,
+  "mancha_oxido": 0.641,
+  "desconchado": 0.69,
+  "grieta_ceramica": 0.571,
+  "despegue_ceramica": 0.9,
+  "perdida_ceramica": 0.667,
+  "moho": 1.0,
+  "pintura_descascarada": 0.571,
+  "filtracion_humedad": 0.333
+ },
+ "no_detectados_por_clase": {
+  "grieta": 0.24,
+  "delaminacion": 0.228,
+  "armadura_expuesta": 0.059,
+  "mancha_oxido": 0.359,
+  "desconchado": 0.264,
+  "grieta_ceramica": 0.371,
+  "despegue_ceramica": 0.067,
+  "perdida_ceramica": 0.295,
+  "moho": 0.0,
+  "pintura_descascarada": 0.429,
+  "filtracion_humedad": 0.667
+ },
+ "objetos_reales": 708,
+ "falsas_alarmas_sobre_fondo": 384
+}
