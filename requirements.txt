@@ -1,0 +1,16 @@
+playwright>=1.45
+beautifulsoup4>=4.12
+lxml>=5.0
+pandas>=2.0
+# Detector de fallas (src/detector_fallas.py). Instala PyTorch en versión CPU, que basta para la app;
+# para usar GPU, instalar antes PyTorch con CUDA desde pytorch.org
+ultralytics>=8.3
+pillow>=10.0
+# App web (app/servidor.py)
+flask>=3.0
+joblib>=1.3
+# Modelo de precios v2 que usa la app (detalle de versiones en modelo-precios-departamentos-v2/requirements.txt)
+xgboost==3.4.1
+scikit-learn>=1.7
+# Herramientas del detector (src/deteccion/: etiquetar.py, ver_detecciones.py)
+opencv-python>=4.8

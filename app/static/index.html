@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Precio justo · Inspección de departamentos</title>
+<style>
+  :root {
+    --fondo: #f6f5f2; --panel: #ffffff; --texto: #1d1f23; --suave: #626770; --borde: #e2e0da;
+    --acento: #1f5f8b; --acento-2: #174a6d; --ok: #2e7d4f; --alerta: #b4561d; --malo: #b3261e;
+    --radio: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: var(--fondo); color: var(--texto); }
+  header { padding: 28px 32px 8px; max-width: 1240px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 26px; letter-spacing: -0.01em; }
+  header p { margin: 0; color: var(--suave); max-width: 760px; }
+  .chips { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+  .chip { font-size: 12.5px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--borde); background: var(--panel); color: var(--suave); }
+  .chip b { color: var(--texto); font-weight: 600; }
+  .chip.prov { border-color: #e9c9a6; background: #fdf4ea; color: #7a4a17; }
+  main { max-width: 1240px; margin: 0 auto; padding: 16px 32px 60px; }
+  .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } header, main { padding-left: 16px; padding-right: 16px; } }
+  section.panel { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 20px 22px; }
+  h2 { font-size: 16px; margin: 0 0 14px; }
+  h2 small { font-weight: 400; color: var(--suave); }
+  .campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 14px; }
+  label.campo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--suave); }
+  label.campo.ancho { grid-column: 1 / -1; }
+  input[type=number], input[type=text], select {
+    font: inherit; color: var(--texto); padding: 8px 10px; border: 1px solid var(--borde); border-radius: 7px; background: #fff; width: 100%;
+  }
+  input:focus, select:focus { outline: 2px solid #9cc3e0; outline-offset: 0; border-color: var(--acento); }
+  fieldset { border: 0; padding: 0; margin: 16px 0 0; }
+  legend { font-size: 13px; color: var(--suave); margin-bottom: 6px; padding: 0; }
+  .checks { display: flex; flex-wrap: wrap; gap: 6px; }
+  .checks label { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--borde); border-radius: 99px; font-size: 13px; cursor: pointer; user-select: none; }
+  .checks input { margin: 0; accent-color: var(--acento); }
+  .checks label:has(input:checked) { border-color: var(--acento); background: #eaf2f8; }
+  details { margin-top: 16px; }
+  summary { cursor: pointer; font-size: 13px; color: var(--acento); }
+  details .campos { margin-top: 12px; }
+
+  .zona { border: 2px dashed #c9c6be; border-radius: var(--radio); padding: 26px 16px; text-align: center; color: var(--suave); cursor: pointer; transition: .15s; }
+  .zona:hover, .zona.encima { border-color: var(--acento); background: #f1f6fa; color: var(--texto); }
+  .zona strong { color: var(--acento); }
+  .miniaturas { display: grid; grid-template-columns: repeat(auto-fill, minmax(88px, 1fr)); gap: 8px; margin-top: 14px; }
+  .mini { position: relative; aspect-ratio: 1; border-radius: 7px; overflow: hidden; background: #eee; }
+  .mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .mini button { position: absolute; top: 4px; right: 4px; width: 22px; height: 22px; border-radius: 50%; border: 0; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; line-height: 1; font-size: 14px; }
+  .mini label.ext { position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 3px 4px; font-size: 11.5px; background: rgba(0,0,0,.6); color: #fff; cursor: pointer; user-select: none; }
+  .mini label.ext input { margin: 0; accent-color: var(--alerta); }
+  .mini:has(label.ext input:checked) { outline: 2px solid var(--alerta); outline-offset: -2px; }
+  .mini:has(label.ext input:checked) label.ext { background: var(--alerta); }
+  .ayuda { font-size: 12.5px; color: var(--suave); margin: 8px 0 0; }
+  .chip-ext { font-size: 11.5px; padding: 1px 8px; border-radius: 99px; background: #fdf0e3; color: var(--alerta); margin-left: 6px; }
+  h3 { font-size: 14px; margin: 18px 0 6px; }
+  h3:first-child { margin-top: 0; }
+  .aviso-bloque { font-size: 13px; color: var(--alerta); background: #fdf4ea; border-radius: 7px; padding: 8px 10px; margin: 0 0 8px; }
+  .ajuste { margin-top: 16px; font-size: 13px; color: var(--suave); }
+  .ajuste input { width: 100%; accent-color: var(--acento); }
+  .acciones { display: flex; align-items: center; gap: 14px; margin: 20px 0 0; }
+  button.principal { font: inherit; font-weight: 600; padding: 11px 22px; border-radius: 8px; border: 0; background: var(--acento); color: #fff; cursor: pointer; }
+  button.principal:hover { background: var(--acento-2); }
+  button.principal:disabled { opacity: .6; cursor: wait; }
+  .estado { color: var(--suave); font-size: 14px; }
+  .error { color: var(--malo); }
+
+  #resultados { margin-top: 28px; display: none; }
+  .tarjetas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 900px) { .tarjetas { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .tarjeta { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); padding: 16px 18px; }
+  .tarjeta .tit { font-size: 12.5px; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; }
+  .tarjeta .val { font-size: 26px; font-weight: 650; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .tarjeta .sub { font-size: 13px; color: var(--suave); margin-top: 2px; font-variant-numeric: tabular-nums; }
+  .veredicto { display: inline-block; padding: 2px 12px; border-radius: 99px; font-size: 18px; }
+  .v-bajo { background: #e5f3ea; color: var(--ok); }
+  .v-dentro { background: #eaf2f8; color: var(--acento); }
+  .v-sobre { background: #fbe9e7; color: var(--malo); }
+  .nota { font-size: 13px; color: var(--suave); margin: 12px 2px 0; }
+  .nota.prov { color: #7a4a17; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--borde); }
+  th { font-size: 12.5px; color: var(--suave); font-weight: 500; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tfoot td { font-weight: 650; border-bottom: 0; }
+  .aviso { font-size: 12.5px; color: var(--alerta); }
+  .fotos { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .foto { background: var(--panel); border: 1px solid var(--borde); border-radius: var(--radio); overflow: hidden; }
+  .lienzo { position: relative; background: #222; }
+  .lienzo img { width: 100%; display: block; }
+  .lienzo svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .foto .cuerpo { padding: 12px 14px; }
+  .foto .nombre { font-size: 13px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .foto ul { list-style: none; margin: 8px 0 0; padding: 0; font-size: 14px; }
+  .foto li { display: flex; align-items: center; gap: 8px; padding: 3px 0; }
+  .punto { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+  .foto li .der { margin-left: auto; color: var(--suave); font-size: 13px; font-variant-numeric: tabular-nums; }
+  .sev { font-size: 11.5px; padding: 1px 7px; border-radius: 99px; background: #f0eee9; color: var(--suave); }
+  .sev.grave { background: #fbe9e7; color: var(--malo); }
+  .sev.moderada { background: #fdf0e3; color: var(--alerta); }
+  .sin { color: var(--ok); font-size: 14px; margin-top: 8px; }
+  .bloque { margin-top: 20px; }
+  .medir { margin-top: 16px; padding: 12px 14px; border: 1px solid var(--borde); border-radius: 8px; background: #fbfaf7; font-size: 13px; }
+  .medir p { margin: 4px 0 8px; color: var(--suave); }
+  .fila-medir { display: flex; gap: 8px; align-items: flex-end; }
+  .fila-medir label { display: flex; flex-direction: column; gap: 4px; color: var(--suave); flex: 1; }
+  .fila-medir select { width: auto; }
+  .medida { font-size: 12.5px; color: var(--suave); }
+  .pared { font-size: 12.5px; color: var(--suave); margin-top: 2px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Precio justo de departamentos</h1>
+  <p>Ingresa las características del departamento y sube fotos de sus muros, techos y pisos. El sistema detecta fallas, estima cuánto cuesta repararlas y lo descuenta del precio de mercado estimado.</p>
+  <div class="chips" id="chips"><span class="chip">Cargando modelos…</span></div>
+</header>
+
+<main>
+  <form id="form">
+    <div class="grid">
+      <section class="panel">
+        <h2>Datos del departamento</h2>
+        <div class="campos">
+          <label class="campo ancho">Comuna
+            <select name="comuna" id="comuna" required></select>
+          </label>
+          <label class="campo">Superficie útil (m²)<input type="number" name="superficie_util_m2" min="10" max="1000" step="any" required></label>
+          <label class="campo">Superficie total (m²)<input type="number" name="superficie_total_m2" min="10" max="1000" step="any"></label>
+          <label class="campo">Dormitorios<input type="number" name="dormitorios" min="0" max="10"></label>
+          <label class="campo">Baños<input type="number" name="banos" min="0" max="10"></label>
+          <label class="campo">Estacionamientos<input type="number" name="estacionamientos" min="0" max="10"></label>
+          <label class="campo">Bodegas<input type="number" name="bodegas" min="0" max="10"></label>
+          <label class="campo">Piso<input type="number" name="piso" min="0" max="60"></label>
+          <label class="campo">Antigüedad (años)<input type="number" name="antiguedad_anios" min="0" max="150"></label>
+          <label class="campo">Gastos comunes ($)<input type="number" name="gastos_comunes_clp" min="0" step="1000"></label>
+          <label class="campo">Precio publicado (UF)<input type="number" name="precio_publicado_uf" min="0" step="any" placeholder="Para comparar"></label>
+        </div>
+
+        <fieldset>
+          <legend>Orientación</legend>
+          <div class="checks" id="orientacion">
+            <label><input type="checkbox" name="orient_norte" value="1">Norte</label>
+            <label><input type="checkbox" name="orient_sur" value="1">Sur</label>
+            <label><input type="checkbox" name="orient_oriente" value="1">Oriente</label>
+            <label><input type="checkbox" name="orient_poniente" value="1">Poniente</label>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Equipamiento</legend>
+          <div class="checks" id="equipamiento">
+            <label><input type="checkbox" name="ascensor" value="1">Ascensor</label>
+            <label><input type="checkbox" name="conserjeria" value="1">Conserjería</label>
+            <label><input type="checkbox" name="piscina" value="1">Piscina</label>
+            <label><input type="checkbox" name="gimnasio" value="1">Gimnasio</label>
+            <label><input type="checkbox" name="quincho" value="1">Quincho</label>
+            <label><input type="checkbox" name="terraza" value="1">Terraza</label>
+            <label><input type="checkbox" name="logia" value="1">Logia</label>
+            <label><input type="checkbox" name="dormitorio_suite" value="1">Dormitorio en suite</label>
+            <label><input type="checkbox" name="estacionamiento_visitas" value="1">Estac. de visitas</label>
+            <label><input type="checkbox" name="amoblado" value="1">Amoblado</label>
+          </div>
+        </fieldset>
+
+        <details>
+          <summary>Más datos (opcional · la ubicación exacta mejora el precio estimado)</summary>
+          <div class="campos">
+            <label class="campo">Superficie terraza (m²)<input type="number" name="superficie_terraza_m2" min="0" step="any"></label>
+            <label class="campo">Pisos del edificio<input type="number" name="pisos_edificio" min="1" max="60"></label>
+            <label class="campo">Latitud<input type="number" name="latitud" step="any" placeholder="-36.82"></label>
+            <label class="campo">Longitud<input type="number" name="longitud" step="any" placeholder="-73.05"></label>
+          </div>
+        </details>
+      </section>
+
+      <section class="panel">
+        <h2>Fotos del departamento <small>· hasta 20</small></h2>
+        <div class="zona" id="zona" tabindex="0" role="button">
+          <strong>Elige fotos</strong> o arrástralas aquí<br>
+          <span style="font-size:13px">Una foto por zona: si la misma falla sale en dos fotos, se cobra dos veces.</span>
+        </div>
+        <input type="file" id="archivo" accept="image/*" multiple hidden>
+        <div class="miniaturas" id="miniaturas"></div>
+        <p class="ayuda" id="ayudaExt" hidden>Marca <b>Exterior</b> en las fotos de fachada: la fachada es un bien común, así que su costo (más andamio) se muestra aparte y no se descuenta del precio.</p>
+        <div class="medir">
+          <b>Medir el daño (opcional)</b>
+          <p>Para saber cuánto mide cada falla, toma las fotos <b>a 2 o 3 pasos de la pared</b>, con el celular derecho frente a ella y <b>sin zoom</b>, y anota a qué distancia estabas.</p>
+          <div class="fila-medir">
+            <label>Distancia a la pared <input type="number" id="distancia" min="0.3" max="25" step="0.1" placeholder="ej. 2"></label>
+            <select id="unidadDist" aria-label="Unidad de la distancia">
+              <option value="0.7">pasos (≈ 70 cm)</option>
+              <option value="1">metros</option>
+            </select>
+          </div>
+          <p class="ayuda">Usa la misma distancia en todas las fotos. La app lee el lente del celular desde los datos de la foto (EXIF); si la foto se envió por WhatsApp los pierde y se supone una cámara típica. Error esperable: ±20–30 %.</p>
+        </div>
+        <div class="ajuste">
+          Confianza mínima de detección: <b id="confTxt">15 %</b>
+          <input type="range" id="conf" min="0.05" max="0.9" step="0.05" value="0.15">
+          Más baja detecta más fallas, pero también más falsos positivos.
+        </div>
+        <label class="ajuste" style="display:flex;gap:8px;align-items:flex-start;cursor:pointer">
+          <input type="checkbox" id="recortes" style="margin-top:3px">
+          <span><b>Análisis detallado (recortes).</b> Además de la foto entera, revisa 4 partes de la foto más de cerca.
+            Encuentra más fallas repartidas por toda la pared, como moho o humedad, pero inventa más fallas en fotos sanas y demora unas 5 veces más.</span>
+        </label>
+      </section>
+    </div>
+
+    <div class="acciones">
+      <button type="submit" class="principal" id="boton">Analizar departamento</button>
+      <span class="estado" id="estado"></span>
+    </div>
+    <p class="nota" id="criterio"></p>
+  </form>
+
+  <div id="resultados">
+    <p class="aviso-bloque">La detección de fallas, sus costos y el veredicto son referenciales: no reemplazan una inspección profesional ni una tasación.</p>
+    <div class="tarjetas" id="tarjetas"></div>
+    <p class="nota" id="notaPrecio"></p>
+
+    <section class="panel bloque" id="bloqueReparaciones">
+      <h2>Costo estimado de reparaciones</h2>
+      <div id="tablaReparaciones"></div>
+      <p class="nota">Costos con precios unitarios de la Tabla de Precios Referenciales DS27 Biobío 2026 (MINVU), con incremento por zona de la comuna, 25 % de gastos generales y utilidades e IVA. Las cantidades por severidad son supuestos (<code>app/costos_reparacion.json</code>). Cada tipo de falla se cobra una vez por foto, según la detección más grande (leve, moderada o grave). Las fotos marcadas como exteriores suman un andamio y se muestran aparte: la fachada la paga la comunidad, así que no se descuentan del precio.</p>
+    </section>
+
+    <section class="bloque">
+      <h2>Fallas detectadas por foto</h2>
+      <div class="fotos" id="fotos"></div>
+    </section>
+  </div>
+</main>
+
+<script>
+const COLORES = {
+  grieta: "#d62728", delaminacion: "#9467bd", armadura_expuesta: "#8c2d04", mancha_oxido: "#e6820e",
+  desconchado: "#7f7f7f", grieta_ceramica: "#e377c2", despegue_ceramica: "#17becf", perdida_ceramica: "#1f77b4",
+  moho: "#2ca02c", pintura_descascarada: "#bcbd22", filtracion_humedad: "#3b6fd1",
+  andamio: "#5a5f66",
+};
+const color = c => COLORES[c] || "#ff00aa";
+const nUF = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 0 });
+const nUF1 = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 1 });
+const nCLP = new Intl.NumberFormat("es-CL", { style: "currency", currency: "CLP", maximumFractionDigits: 0 });
+const uf = v => "UF " + (Math.abs(v) < 100 ? nUF1 : nUF).format(v);
+const n2 = new Intl.NumberFormat("es-CL", { maximumFractionDigits: 2 });
+const largo = m => m < 1 ? `${Math.round(m * 100)} cm` : `${n2.format(m)} m`;
+const area = m2 => `${n2.format(m2 < 0.01 ? 0.01 : m2)} m²`;
+function medidaDano(d) {  // texto con el tamaño aproximado de una falla
+  if (d.ancho_m === undefined) return "";
+  const caja = `${largo(d.ancho_m)} × ${largo(d.alto_m)}`;
+  return d.largo_m !== undefined ? `largo ≈ ${largo(d.largo_m)}` : `≈ ${caja} · ${area(d.area_m2)}`;
+}
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+let fotos = [];
+const $ = id => document.getElementById(id);
+
+// ---------- estado de los modelos
+fetch("/api/info").then(r => r.json()).then(info => {
+  $("comuna").innerHTML = info.comunas.map(c => `<option>${esc(c)}</option>`).join("");
+  const d = info.deteccion, p = info.precios;
+  if (d.conf) {  // umbral recomendado para el modelo cargado
+    $("conf").value = d.conf;
+    $("confTxt").textContent = Math.round(d.conf * 100) + " %";
+  }
+  $("chips").innerHTML = [
+    d.nombre
+      ? `<span class="chip ${d.provisional ? "prov" : ""}">Detección: <b>${esc(d.nombre)}</b>${d.provisional ? " · provisional, falta modelo_final.pt" : ""}</span>`
+      : `<span class="chip prov">Detección: no hay pesos entrenados todavía</span>`,
+    `<span class="chip ${p.provisional ? "prov" : ""}">Precios: <b>${p.provisional ? "mediana UF/m² por comuna" : esc(p.nombre)}</b>${p.provisional ? " · provisional" : ""}</span>`,
+    `<span class="chip">UF: <b>${nCLP.format(info.valor_uf)}</b></span>`,
+  ].join("");
+  $("criterio").textContent = `Criterio del veredicto: "dentro" si el precio publicado está ${p.criterio_veredicto}.`;
+}).catch(() => { $("chips").innerHTML = `<span class="chip prov">No se pudo conectar con el servidor</span>`; });
+
+// ---------- fotos
+function agregar(archivos) {
+  for (const f of archivos) {
+    if (!f.type.startsWith("image/") || fotos.length >= 20) continue;
+    fotos.push({ archivo: f, url: URL.createObjectURL(f), exterior: false });
+  }
+  pintarMiniaturas();
+}
+function pintarMiniaturas() {
+  $("miniaturas").innerHTML = fotos.map((f, i) =>
+    `<div class="mini"><img src="${f.url}" alt=""><button type="button" data-i="${i}" title="Quitar">×</button>
+      <label class="ext" title="Foto de fachada (bien común)"><input type="checkbox" data-ext="${i}" ${f.exterior ? "checked" : ""}>Exterior</label></div>`).join("");
+  $("ayudaExt").hidden = !fotos.length;
+}
+$("miniaturas").addEventListener("change", e => {
+  const i = e.target.dataset.ext;
+  if (i !== undefined) fotos[+i].exterior = e.target.checked;
+});
+$("miniaturas").addEventListener("click", e => {
+  const i = e.target.dataset.i;
+  if (i === undefined || e.target.tagName !== "BUTTON") return;
+  URL.revokeObjectURL(fotos[i].url);
+  fotos.splice(+i, 1);
+  pintarMiniaturas();
+});
+const zona = $("zona");
+zona.addEventListener("click", () => $("archivo").click());
+zona.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("archivo").click(); } });
+$("archivo").addEventListener("change", e => { agregar(e.target.files); e.target.value = ""; });
+["dragenter", "dragover"].forEach(t => zona.addEventListener(t, e => { e.preventDefault(); zona.classList.add("encima"); }));
+["dragleave", "drop"].forEach(t => zona.addEventListener(t, e => { e.preventDefault(); zona.classList.remove("encima"); }));
+zona.addEventListener("drop", e => agregar(e.dataTransfer.files));
+$("conf").addEventListener("input", e => $("confTxt").textContent = Math.round(e.target.value * 100) + " %");
+
+// ---------- enviar
+$("form").addEventListener("submit", async e => {
+  e.preventDefault();
+  const datos = new FormData($("form"));
+  // Orientación: si marcó alguna, las demás son "no"; si no marcó ninguna, queda sin dato
+  const orient = [...document.querySelectorAll("#orientacion input")];
+  if (orient.some(i => i.checked)) orient.filter(i => !i.checked).forEach(i => datos.set(i.name, "0"));
+  document.querySelectorAll("#equipamiento input").forEach(i => { if (!i.checked) datos.set(i.name, "0"); });
+  datos.set("conf", $("conf").value);
+  datos.set("recortes", $("recortes").checked ? "1" : "0");
+  const dist = parseFloat($("distancia").value);
+  if (dist > 0) datos.set("distancia_m", (dist * parseFloat($("unidadDist").value)).toFixed(2));
+  fotos.forEach(f => {
+    datos.append("fotos", f.archivo, f.archivo.name);
+    datos.append("exterior", f.exterior ? "1" : "0");  // mismo orden que "fotos"
+  });
+
+  $("boton").disabled = true;
+  $("estado").className = "estado";
+  $("estado").textContent = fotos.length ? `Analizando ${fotos.length} foto${fotos.length > 1 ? "s" : ""}…` : "Calculando…";
+  try {
+    const r = await fetch("/api/analizar", { method: "POST", body: datos });
+    const res = await r.json();
+    if (!r.ok) throw new Error(res.error || "Error del servidor");
+    mostrar(res);
+    $("estado").textContent = "";
+    $("resultados").scrollIntoView({ behavior: "smooth", block: "start" });
+  } catch (err) {
+    $("estado").className = "estado error";
+    $("estado").textContent = err.message;
+  } finally {
+    $("boton").disabled = false;
+  }
+});
+
+// ---------- resultados
+function mostrar(res) {
+  $("resultados").style.display = "block";
+  const p = res.precio, rep = res.reparaciones;
+  const t = [];
+  if (p) {
+    t.push(tarjeta("Precio de mercado estimado", uf(p.estimado_uf),
+      p.rango_uf ? `rango ${uf(p.rango_uf[0])} – ${uf(p.rango_uf[1])}` : ""));
+  } else {
+    t.push(tarjeta("Precio de mercado estimado", "—", "Falta la superficie"));
+  }
+  t.push(tarjeta("Reparaciones", nCLP.format(rep.total_clp),
+    `≈ ${uf(rep.total_uf)}` + (rep.comunidad_clp ? ` · + ${nCLP.format(rep.comunidad_clp)} a cargo de la comunidad` : "")));
+  t.push(tarjeta("Precio justo (con descuento)", p ? uf(p.ajustado_uf) : "—", p ? "estimado − reparaciones" : ""));
+  if (p && p.veredicto) {
+    const txt = { bajo: "Bajo el precio justo", dentro: "Dentro del precio justo", sobre: "Sobre el precio justo" }[p.veredicto];
+    const signo = p.diferencia_pct > 0 ? "+" : "";
+    t.push(tarjeta("Precio publicado " + uf(p.publicado_uf),
+      `<span class="veredicto v-${p.veredicto}">${txt}</span>`,
+      p.rango_justo_uf
+        ? `rango justo ${uf(p.rango_justo_uf[0])} – ${uf(p.rango_justo_uf[1])} · ${signo}${Math.round(p.diferencia_pct * 100)} % respecto del precio justo`
+        : `${signo}${Math.round(p.diferencia_pct * 100)} % respecto del precio justo`));
+  } else {
+    t.push(tarjeta("Veredicto", "—", "Ingresa el precio publicado para comparar"));
+  }
+  $("tarjetas").innerHTML = t.join("");
+  $("notaPrecio").className = "nota" + (p && p.provisional ? " prov" : "");
+  $("notaPrecio").textContent = p ? `Método: ${p.metodo}.` + (p.criterio ? ` Veredicto: "dentro" si el precio publicado está ${p.criterio}.` : "") : "";
+
+  // tabla
+  if (!rep.por_clase.length) {
+    $("tablaReparaciones").innerHTML = `<p class="sin">${res.fotos.length ? "No se detectaron fallas en las fotos." : "No se subieron fotos."}</p>`;
+  } else {
+    const interior = rep.por_clase.filter(s => !s.exterior), fachada = rep.por_clase.filter(s => s.exterior);
+    let html = "";
+    const med = rep.con_medidas;
+    if (interior.length) html += `<h3>A cargo del comprador <small>· se descuenta del precio</small></h3>` + tablaRep(interior, rep.total_clp, med);
+    if (fachada.length) html += `<h3>Fachada (bien común) <small>· no se descuenta del precio</small></h3>
+      <p class="aviso-bloque">${esc(rep.aviso_fachada)}</p>` + tablaRep(fachada, rep.comunidad_clp, med);
+    if (med) html += `<p class="nota">La medida es aproximada (±20–30 %) y sale del tamaño de los recuadros: las grietas se miden por largo y las demás fallas por área. Por ahora es informativa: el costo sigue usando las cantidades por severidad.</p>`;
+    $("tablaReparaciones").innerHTML = html;
+  }
+
+  // fotos
+  $("fotos").innerHTML = res.fotos.map(f => `
+    <div class="foto">
+      <div class="lienzo">
+        <img src="${f.imagen}" alt="${esc(f.nombre)}">
+        <svg viewBox="0 0 1 1" preserveAspectRatio="none">${f.danos.map(d => {
+          const [x0, y0, x1, y1] = d.caja;
+          return `<rect x="${x0}" y="${y0}" width="${x1 - x0}" height="${y1 - y0}" fill="${color(d.clase)}" fill-opacity="0.12"
+            stroke="${color(d.clase)}" stroke-width="2.5" vector-effect="non-scaling-stroke"><title>${esc(d.etiqueta)} ${Math.round(d.confianza * 100)} %</title></rect>`;
+        }).join("")}</svg>
+      </div>
+      <div class="cuerpo">
+        <div class="nombre">${esc(f.nombre)}${f.exterior ? `<span class="chip-ext">Exterior · bien común</span>` : ""}</div>
+        ${f.medidas ? `<div class="pared">Pared en la foto ≈ ${largo(f.medidas.ancho_m)} × ${largo(f.medidas.alto_m)}
+          (a ${n2.format(f.medidas.distancia_m)} m, lente ${f.medidas.focal_35mm} mm ${f.medidas.fuente_focal === "exif" ? "según la foto" : "supuesto: la foto no trae EXIF"})</div>` : ""}
+        ${f.danos.length ? `<ul>${f.danos.map(d => `<li>
+            <span class="punto" style="background:${color(d.clase)}"></span>${esc(d.etiqueta)}
+            <span class="sev ${d.severidad}">${d.severidad}</span>
+            ${d.ancho_m !== undefined ? `<span class="medida">${medidaDano(d)}</span>` : ""}
+            <span class="der">${Math.round(d.confianza * 100)} %</span></li>`).join("")}</ul>
+          ${f.andamio_clp ? `<div class="nota" style="margin:6px 0 0">Andamio de fachada: ${nCLP.format(f.andamio_clp)}</div>` : ""}
+          <div class="nota" style="margin:6px 0 0">Reparación en esta foto: <b>${nCLP.format(f.costo_clp)}</b>${f.exterior ? " (comunidad)" : ""}</div>`
+        : `<div class="sin">Sin fallas detectadas</div>`}
+      </div>
+    </div>`).join("");
+}
+function tablaRep(filas, total, conMedidas) {
+  const medida = s => s.medida === undefined ? "—" : (s.unidad === "m" ? largo(s.medida) : area(s.medida));
+  return `<table>
+    <thead><tr><th>Falla</th><th class="num">Fotos</th>${conMedidas ? `<th class="num">Medida aprox.</th>` : ""}<th class="num">Costo</th></tr></thead>
+    <tbody>${filas.map(s => `<tr>
+      <td><span class="punto" style="display:inline-block;background:${color(s.clase)}"></span> ${esc(s.etiqueta)}
+        ${s.aviso ? `<div class="aviso">${esc(s.aviso)}</div>` : ""}</td>
+      <td class="num">${s.fotos}</td>${conMedidas ? `<td class="num">${medida(s)}</td>` : ""}<td class="num">${nCLP.format(s.costo_clp)}</td></tr>`).join("")}</tbody>
+    <tfoot><tr><td>Total</td><td></td>${conMedidas ? "<td></td>" : ""}<td class="num">${nCLP.format(total)}</td></tr></tfoot>
+  </table>`;
+}
+function tarjeta(tit, val, sub) {
+  return `<div class="tarjeta"><div class="tit">${esc(tit)}</div><div class="val">${val}</div><div class="sub">${esc(sub)}</div></div>`;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# Dependencias del módulo de estimación de precios (notebook 02 y src/precio_departamentos.py).
+# Versiones con las que se ejecutó el notebook entregado (Python 3.13).
+numpy==2.5.3
+pandas==3.0.5
+scikit-learn==1.9.1
+xgboost==3.4.1
+shap==0.54.1
+optuna==5.1.0
+scipy==1.18.1
+matplotlib==3.11.2
+joblib==1.6.0
+nbconvert==7.17.2
+ipykernel==7.4.0

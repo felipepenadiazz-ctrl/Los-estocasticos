@@ -1,0 +1,14 @@
+﻿id_regla,campo,justificacion,avisos_afectados,accion,tipo
+C01,superficie_util_m2,"Fuera de 12-450 m²: valores como 1, 5 o 6.450 m² en un departamento de ~4.000 UF son errores de tipeo (coma decimal o dígitos de más).",15,"campo → faltante, fila se conserva",campo
+C02,superficie_total_m2,Fuera de 12-450 m² (incluye totales negativos o de 1 m²).,18,"campo → faltante, fila se conserva",campo
+C03,superficie_terraza_m2,Terraza mayor a 250 m² (541 m² en un depto de 2 dormitorios).,2,"campo → faltante, fila se conserva",campo
+C04,bodegas,"Fuera de 0-4: valores negativos, 55 o 242.085 (magnitud de precio o código) no son cantidades de bodegas.",10,"campo → faltante, fila se conserva",campo
+C05,estacionamientos,"Fuera de 0-5: 7, 18 o 44 estacionamientos en un departamento.",3,"campo → faltante, fila se conserva",campo
+C06,dormitorios,Más de 10 dormitorios (p. ej. 33 cuando el título dice 3d1b).,3,"campo → faltante, fila se conserva",campo
+C07,banos,0 baños o más de 10: un departamento habitable tiene al menos un baño.,8,"campo → faltante, fila se conserva",campo
+C08,piso,"Piso fuera de 0-40: 101, 305 o 2.385 parecen números de departamento, no pisos.",12,"campo → faltante, fila se conserva",campo
+C09,pisos_edificio,"Menor que el piso del departamento: el portal llama «cantidad de pisos» también a los niveles de la unidad (dúplex = 2), así que el dato del edificio es irrecuperable.",86,"campo → faltante, fila se conserva",campo
+C10,deptos_por_piso,Fuera de 1-30.,1,"campo → faltante, fila se conserva",campo
+C11,antiguedad_anios,"Entre 1900 y 2030 es un año calendario: se convierte a años de antigüedad respecto de 2026 (mínimo 0). Corrección, no faltante.",48,corrige (año → antigüedad),campo
+C12,antiguedad_anios,"Fuera de 0-100 años tras la corrección anterior (915, 1.026).",2,"campo → faltante, fila se conserva",campo
+C13,gastos_comunes_clp,"Bajo $10.000 o sobre $1.000.000: 0, 1 o 30 pesos son «no informado» y 70-90 millones repiten el precio. La regla no usa el precio, así que también funciona al predecir.",192,"campo → faltante, fila se conserva",campo

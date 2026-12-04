@@ -1,0 +1,25 @@
+{
+  "ganador": "XGBoost",
+  "configuracion": "xgboost_optuna",
+  "prueba": {
+    "MAE_UF": 548.3919,
+    "MAE_por_inmueble_UF": 590.6552,
+    "RMSE_UF": 1198.2131,
+    "R2": 0.8558,
+    "error_relativo_mediano_%": 8.8406,
+    "avisos": 445.0,
+    "grupos": 374.0
+  },
+  "mediana": {
+    "MAE_UF": 1818.0553,
+    "MAE_por_inmueble_UF": 1865.7114,
+    "RMSE_UF": 3280.718,
+    "R2": -0.0814,
+    "error_relativo_mediano_%": 32.0641,
+    "avisos": 445.0,
+    "grupos": 374.0
+  },
+  "mejora_mae_vs_mediana": 0.6984,
+  "mae_cv": 507.4,
+  "mae_cv_desv": 42.4
+}
