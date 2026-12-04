@@ -205,7 +205,6 @@ Conviene repetirlo **cada trimestre**, o antes si el mercado cambia mucho:
 │   ├── raw/                      # datos extraídos, sin modificar
 │   └── README.md                 # diccionario de datos
 ├── docs/
-│   ├── presentacion/             # presentación del primer avance
 │   ├── scraper.md                # guía del scraper
 │   ├── auditoria_datos.md        # auditoría del dataset
 │   ├── detector_fallas.md        # cómo usar el detector
@@ -272,7 +271,7 @@ Las fotos de avisos, de internet y de cerámica, y el dataset YOLO, no están en
 
 ## 11. Cambios respecto del primer avance
 
-Presentación del primer avance (8-10-2026): [`docs/presentacion/PA_Astroza_Eduardo_Pena_Felipe.pdf`](docs/presentacion/PA_Astroza_Eduardo_Pena_Felipe.pdf).
+El primer avance se presentó el 8-10-2026. Cambios principales desde entonces:
 
 | Primer avance | Entrega final |
 |---|---|
