@@ -21,6 +21,7 @@ Entrega final. Este README explica todo el trabajo: problema, datos, arquitectur
 11. [Cambios respecto del primer avance](#11-cambios-respecto-del-primer-avance)
 12. [Historial de versiones](#12-historial-de-versiones)
 13. [Uso de los datos y forma de trabajo](#13-uso-de-los-datos-y-forma-de-trabajo)
+14. [Declaración de uso de IA](#14-declaración-de-uso-de-ia)
 
 ## 1. Problema y pregunta
 
@@ -301,3 +302,12 @@ El primer avance se presentó el 8-10-2026. Cambios principales desde entonces:
 - `main` es la versión estable. Los cambios se hacen en ramas (`feat/...`, `fix/...`, `docs/...`) y se integran a `main` con un Pull Request.
 - Mensajes de commit con el formato `tipo(alcance): qué se hizo`, por ejemplo `feat(scraping): ...`, `fix: ...`, `docs: ...`, `data: ...`.
 - Las tareas se registran como issues en GitHub y se cierran indicando el commit o la rama que las resolvió.
+
+## 14. Declaración de uso de IA
+
+En este proyecto se usaron herramientas de inteligencia artificial generativa de dos formas:
+
+- **Asistente de código:** para escribir, depurar y documentar código (scraper, scripts de entrenamiento y validación, app y README). El equipo revisó y probó el código antes de incorporarlo.
+- **Sistema multiagente para buscar fotos:** para encontrar de forma más sencilla fotos de fallas en internet (cerámica y otras clases), que se usaron para validar y reentrenar el detector. Las fotos encontradas se revisaron antes de usarlas, y las que no servían se descartaron.
+
+Todas las decisiones metodológicas las tomó el equipo: la pregunta y el alcance, las fuentes de datos, las reglas de limpieza, la partición por grupos de inmueble, la elección y evaluación de los modelos, los umbrales, los supuestos de costos y el criterio del veredicto. La IA no tomó decisiones sobre el método ni sobre la interpretación de los resultados.
