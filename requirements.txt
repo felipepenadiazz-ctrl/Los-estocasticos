@@ -9,5 +9,8 @@ pillow>=10.0
 # App web (app/servidor.py)
 flask>=3.0
 joblib>=1.3
+# Modelo de precios v2 que usa la app (detalle de versiones en modelo-precios-departamentos-v2/requirements.txt)
+xgboost==3.4.1
+scikit-learn>=1.7
 # Herramientas del detector (src/deteccion/: etiquetar.py, ver_detecciones.py)
 opencv-python>=4.8

@@ -361,8 +361,10 @@ def _cargar_modelo_equipo():
     los originales se guardaron en Linux o macOS y en Windows no cargan (ver arriba)."""
     import importlib.util
     errores = []
-    for nombre in ("modelo_precio_uf_produccion_reparado.joblib", "modelo_precio_uf_reconstruido.joblib",
-                   "modelo_precio_uf.joblib"):
+    # El original de producción va primero: si se reentrena, la app usa el nuevo sin pasos extra. En Windows
+    # el original guardado en Linux o macOS no carga y se pasa al adaptado (*_reparado.joblib).
+    for nombre in ("modelo_precio_uf_produccion.joblib", "modelo_precio_uf_produccion_reparado.joblib",
+                   "modelo_precio_uf_reconstruido.joblib", "modelo_precio_uf.joblib"):
         for carpeta in CARPETAS_PRECIOS:
             ruta, modulo = carpeta / "models" / nombre, carpeta / "src" / "precio_departamentos.py"
             if not (ruta.exists() and modulo.exists()):
