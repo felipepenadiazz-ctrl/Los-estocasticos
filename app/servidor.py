@@ -49,7 +49,13 @@ CSV_AVISOS = max((r for r in _CANDIDATOS_CSV if r.exists()), key=lambda r: r.sta
 RUTA_MODELO_PRECIOS = primero_que_exista(RESULTADOS / "modelo_precios.joblib", MODELOS / "modelo_precios.joblib")
 
 DISPOSITIVO = os.environ.get("DISPOSITIVO", "cpu")  # "0" para usar la GPU
-TOLERANCIA_PRECIO_JUSTO = 0.10  # ±10 % alrededor del precio ajustado = "dentro del precio justo"
+# Veredicto bajo/dentro/sobre. Con la v2 se usa su rango del 80 % menos las reparaciones interiores
+# (con ±10 % la v2 marcaba "fuera" al 48 % de los avisos normales de su prueba; el rango deja fuera al 21 %).
+# ±10 % alrededor del precio ajustado queda solo como respaldo cuando no hay rango del 80 % (v1 o provisional).
+TOLERANCIA_PRECIO_JUSTO = 0.10
+CRITERIO_RANGO_80 = ("dentro del rango del 80 % del modelo, menos las reparaciones interiores "
+                     "(en la prueba, el 80 % de los precios publicados cayó en ese rango)")
+CRITERIO_TOLERANCIA = "dentro de ±10 % del precio justo (este método no entrega un rango del 80 %)"
 MAX_FOTOS = 20
 
 COSTOS = json.loads((APP / "costos_reparacion.json").read_text(encoding="utf-8"))
@@ -329,11 +335,13 @@ COMUNAS = AVISOS["comuna"].dropna().value_counts().index.tolist()
 # Modelo de precios del equipo (rama feat/modelo-precios): XGBoost sobre log(precio), Gran Concepción.
 # Se usa a través de su propio módulo (src/precio_departamentos.py), que valida la entrada, aplica las
 # mismas reglas de limpieza y calcula la distancia al centro. Carpeta en la rama: modelo-precios-departamentos/;
-# en la carpeta de trabajo: modelo_precios/. El .joblib original viene dañado, por eso se prefiere el
+# en la carpeta de trabajo: modelo_precios/. El .joblib original de la v1 no carga, por eso se prefiere el
 # reconstruido (modelo_precios/reconstruir_modelo.py), que reproduce sus métricas de prueba.
 # v2 (rama feat/modelo-precios-v2; en el repositorio modelo-precios-departamentos-v2/, en la carpeta de trabajo
-# modelo_precios_v2/): sus .joblib también vienen dañados; reparar_modelo.py los repara sin reentrenar.
-# Se prefiere el de producción (entrenado con todos los avisos limpios).
+# modelo_precios_v2/): sus .joblib no cargan en Windows, aunque sea con xgboost 3.4.1. Se guardaron en Linux o
+# macOS y XGBoost guarda el estado de su generador aleatorio en el formato de la biblioteca de C++ de ese sistema,
+# que la versión de Windows no sabe leer ("input stream corrupted"). reparar_modelo.py los adapta sin reentrenar
+# (*_reparado.joblib). Se prefiere el de producción (entrenado con todos los avisos limpios).
 CARPETAS_PRECIOS = [RAIZ / "modelo-precios-departamentos-v2", RAIZ / "modelo_precios_v2",
                     RAIZ / "modelo-precios-departamentos", RAIZ / "modelo_precios"]
 _equipo = {"cargado": False, "pdp": None, "modelo": None, "error": None}
@@ -349,8 +357,8 @@ def modelo_precios_equipo():
 
 
 def _cargar_modelo_equipo():
-    """Primero cualquier .joblib reconstruido y después los originales, en ambas carpetas:
-    el original de la rama (commit 934bf99) trae el XGBoost corrupto y no carga."""
+    """Primero los .joblib adaptados o reconstruidos y después los originales, en todas las carpetas:
+    los originales se guardaron en Linux o macOS y en Windows no cargan (ver arriba)."""
     import importlib.util
     errores = []
     for nombre in ("modelo_precio_uf_produccion_reparado.joblib", "modelo_precio_uf_reconstruido.joblib",
@@ -392,7 +400,9 @@ def estimar_precio_equipo(datos):
     faltan = [c for c in ("dormitorios", "banos") if pd.isna(datos.get(c))]
     if faltan:
         return None, "le faltan " + " y ".join("baños" if c == "banos" else c for c in faltan)
-    entrada = {c: datos[c] for c in meta["predictores_numericos"] + meta["predictores_categoricos"]
+    # La v2 calcula superficie_m2 por su cuenta: necesita recibir la útil o la total.
+    campos = meta["predictores_numericos"] + meta["predictores_categoricos"] + ["superficie_util_m2", "superficie_total_m2"]
+    entrada = {c: datos[c] for c in campos
                if c in datos and not (isinstance(datos[c], float) and math.isnan(datos[c]))}
     entrada["comuna"] = comuna
     notas = []
@@ -420,7 +430,7 @@ def estimar_precio_equipo(datos):
     if notas:
         metodo += ". " + "; ".join(n[0].upper() + n[1:] for n in notas)
     return {"estimado_uf": valor, "rango_uf": rango, "metodo": metodo,
-            "provisional": False}, None
+            "provisional": False, "rango_80": "rango_log" in meta}, None
 
 
 _precios = {"mtime": None, "obj": None}
@@ -505,9 +515,12 @@ def info():
     eq = modelo_precios_equipo()
     mp = modelo_precios()
     if eq:
-        precios = {"provisional": False, "nombre": "XGBoost del equipo (Gran Concepción)"}
+        rango_80 = "rango_log" in eq["modelo"]["metadatos"]
+        precios = {"provisional": False, "nombre": "XGBoost del equipo (Gran Concepción)", "rango_80": rango_80}
     else:
-        precios = {"provisional": mp is None, "nombre": mp["nombre"] if mp else None}
+        precios = {"provisional": mp is None, "nombre": mp["nombre"] if mp else None, "rango_80": False}
+    precios["criterio_veredicto"] = (CRITERIO_RANGO_80 + "; fuera del Gran Concepción, dentro de ±10 % del precio justo"
+                                     if precios["rango_80"] else CRITERIO_TOLERANCIA)
     return jsonify({
         "deteccion": info_det,
         "precios": precios,
@@ -577,8 +590,15 @@ def analizar():
             dif = (pub - precio["ajustado_uf"]) / precio["ajustado_uf"] if precio["ajustado_uf"] else 0
             precio["publicado_uf"] = pub
             precio["diferencia_pct"] = dif
-            precio["veredicto"] = ("bajo" if dif < -TOLERANCIA_PRECIO_JUSTO
-                                   else "sobre" if dif > TOLERANCIA_PRECIO_JUSTO else "dentro")
+            if precio.get("rango_80"):
+                inf, sup = (max(x - rep_uf, 0) for x in precio["rango_uf"])
+                precio["rango_justo_uf"] = [inf, sup]
+                precio["veredicto"] = "bajo" if pub < inf else "sobre" if pub > sup else "dentro"
+                precio["criterio"] = CRITERIO_RANGO_80
+            else:
+                precio["veredicto"] = ("bajo" if dif < -TOLERANCIA_PRECIO_JUSTO
+                                       else "sobre" if dif > TOLERANCIA_PRECIO_JUSTO else "dentro")
+                precio["criterio"] = CRITERIO_TOLERANCIA
 
     return jsonify({
         "fotos": resultados,

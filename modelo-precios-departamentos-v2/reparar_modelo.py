@@ -1,10 +1,14 @@
-"""Repara los .joblib de la v2 (rama feat/modelo-precios-v2, commit 6cd8d6d).
+"""Adapta los .joblib de la v2 (rama feat/modelo-precios-v2, commit 6cd8d6d) para que carguen en Windows.
 
-Los dos .joblib no cargan: XGBoost falla con "input stream corrupted". Lo dañado es solo la
-configuración que XGBoost guarda junto al modelo; los 531 árboles están intactos. Este script
-carga cada .joblib saltándose esa configuración (lee solo la parte "Model"), lo vuelve a guardar
-como *_reparado.joblib y comprueba que el modelo evaluado reproduce las predicciones de prueba
-publicadas en results/predicciones_prueba.csv y el MAE de 513 UF.
+Los dos .joblib no están dañados, pero no cargan en Windows, aunque sea con xgboost 3.4.1: XGBoost
+falla con "input stream corrupted". Se guardaron en Linux o macOS y, junto al modelo, XGBoost guarda
+su configuración con el estado del generador aleatorio en el formato de la biblioteca de C++ de ese
+sistema (625 números decimales). La versión de Windows lo escribe y lo lee en otro formato
+(624 números hexadecimales) y no lo entiende. Al cambiar solo ese campo, el .joblib carga con sus
+531 árboles. Este script carga cada .joblib saltándose esa configuración (lee solo la parte "Model"),
+sin reentrenar, lo vuelve a guardar como *_reparado.joblib y comprueba que el modelo evaluado
+reproduce las predicciones de prueba publicadas en results/predicciones_prueba.csv y el MAE de 513 UF.
+En Linux o macOS los originales cargan directamente.
 
 Uso (Python de Anaconda):  python reparar_modelo.py
 """

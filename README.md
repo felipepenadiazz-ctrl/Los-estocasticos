@@ -106,7 +106,7 @@ Una aplicación donde la persona ingresa las características de un departamento
 │   └── reconstruir_modelo.py     # rehace el .joblib (el original no carga)
 ├── modelo-precios-departamentos-v2/  # modelo de precios v2: con rango del 80 % y modelo de producción
 │   ├── models/modelo_precio_uf_produccion_reparado.joblib  # el que usa la app
-│   └── reparar_modelo.py         # repara los .joblib (los originales no cargan)
+│   └── reparar_modelo.py         # adapta los .joblib para Windows (los originales solo cargan en Linux o macOS)
 ├── models/
 │   ├── detector_fallas.pt        # pesos del modelo YOLO11s vigente (19 MB)
 │   └── detector_fallas.json      # clases, métricas e historial de versiones

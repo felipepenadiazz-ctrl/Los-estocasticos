@@ -34,8 +34,19 @@ def comprobar(condicion, mensaje):
         fallas.append(mensaje)
 
 
-evaluado = pdp.cargar_modelo(RAIZ / "models" / "modelo_precio_uf.joblib")
-produccion = pdp.cargar_modelo(RAIZ / "models" / "modelo_precio_uf_produccion.joblib")
+def cargar(nombre):
+    """Carga el .joblib original; en Windows no carga (se guardó en Linux o macOS, ver reparar_modelo.py)
+    y se usa la versión adaptada *_reparado.joblib, que es la que usa la app."""
+    try:
+        return pdp.cargar_modelo(RAIZ / "models" / nombre)
+    except Exception as e:  # xgboost: "input stream corrupted"
+        adaptado = nombre.replace(".joblib", "_reparado.joblib")
+        print(f"AVISO {nombre} no carga en este sistema ({e}); se verifica {adaptado}")
+        return pdp.cargar_modelo(RAIZ / "models" / adaptado)
+
+
+evaluado = cargar("modelo_precio_uf.joblib")
+produccion = cargar("modelo_precio_uf_produccion.joblib")
 comprobar(evaluado["metadatos"]["version"] == "v2" and produccion["metadatos"]["entrenado_con"] == "desarrollo + prueba",
           "1. los modelos evaluado y de producción cargan desde disco")
 
